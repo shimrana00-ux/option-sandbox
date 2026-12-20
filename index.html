@@ -1,3 +1,156 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09101c"><meta name="description" content="Explore long and short call/put payoff profiles at expiration. Educational modeling only; no market data or trade execution."><title>Option Sandbox — Shimran Labs</title><style>
-:root{color-scheme:dark;--bg:#09101c;--panel:#121e31;--line:#2b3e59;--cyan:#66e5ff;--violet:#a995ff;--text:#f3f7ff;--muted:#9aacc5}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -20%,#263e6b 0,transparent 45%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif}.shell{max-width:1080px;margin:auto;padding:28px 20px 60px}.brand{font-size:11px;letter-spacing:.2em;color:var(--cyan);font-weight:900}.hero{padding:42px 0 22px}.hero h1{font-size:clamp(34px,6vw,56px);line-height:1;letter-spacing:-.06em;margin:0}.hero p{color:var(--muted);max-width:720px}.layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.2fr);gap:16px}.panel{background:linear-gradient(145deg,#142139,#0f192a);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 20px 55px #0003}.panel h2{font-size:14px;margin:0 0 14px}.field{display:grid;gap:6px;margin-bottom:12px}.field label{font-size:11px;color:var(--muted);font-weight:700}.field input,.field textarea,.field select{width:100%;background:#0b1423;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px 12px;font:inherit;outline:none}.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--cyan)}textarea{min-height:110px;resize:vertical}.btn{border:1px solid #5bcde866;background:linear-gradient(135deg,#1b3651,#18233a);color:var(--text);padding:10px 13px;border-radius:10px;font:700 12px inherit;cursor:pointer}.btn.primary{background:linear-gradient(135deg,#66e5ff,#a995ff);color:#08111d;border:0}.btn:hover{border-color:var(--cyan);filter:brightness(1.08)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.item{padding:13px;border:1px solid var(--line);border-radius:13px;background:#0d1727;margin-bottom:9px}.item h3{font-size:13px;margin:0 0 5px}.item p{font-size:12px;color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stat{background:#0b1423;border:1px solid var(--line);padding:10px 13px;border-radius:11px;display:inline-block;margin:0 7px 8px 0}.stat b{font-size:20px;display:block}.stat small{font-size:9px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}.status{color:var(--cyan);font-size:12px;min-height:22px;margin-top:10px}canvas{width:100%;height:260px;background:#0b1423;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);color:#7287a4;font-size:11px}@media(max-width:760px){.layout{grid-template-columns:1fr}.shell{padding:20px 14px 45px}.hero{padding-top:34px}}
-</style></head><body><main class="shell"><div class="brand">SHIMRAN LABS / PRODUCT STUDIO</div><section class="hero"><h1>Option Sandbox</h1><p>Explore long and short call/put payoff profiles at expiration. Educational modeling only; no market data or trade execution.</p></section><div class="layout"><section class="panel"><h2>Strategy inputs</h2><div class="field"><label>Underlying price ($)</label><input id="spot" type="number" value="100" min="0" step=".01"></div><div class="field"><label>Strike price ($)</label><input id="strike" type="number" value="100" min="0" step=".01"></div><div class="field"><label>Premium per share ($)</label><input id="premium" type="number" value="5" min="0" step=".01"></div><div class="field"><label>Contracts</label><input id="qty" type="number" value="1" min="1" step="1"></div><div class="field"><label>Option</label><select id="type"><option value="call">Call</option><option value="put">Put</option></select></div><div class="field"><label>Position</label><select id="side"><option value="long">Long / Buy</option><option value="short">Short / Sell</option></select></div><button class="btn primary" id="calc">Calculate payoff</button><div class="status" id="status"></div></section><section class="panel"><h2>Expiration payoff</h2><div id="metrics"></div><canvas id="chart" width="900" height="320"></canvas><p class="muted">Profit/loss shown at expiration before fees, taxes, or early exercise. One standard contract represents 100 shares.</p></section></div><footer>© 2026 Shimran Labs · Independent browser experience</footer></main><script>const $=id=>document.getElementById(id);function calc(){const S=+$('spot').value,K=+$('strike').value,P=+$('premium').value,Q=Math.max(1,+$('qty').value||1),type=$('type').value,side=$('side').value,sign=side==='long'?1:-1;if(![S,K,P].every(Number.isFinite)||S<0||K<0||P<0){$('status').textContent='Enter valid non-negative values.';return}const payoff=x=>{const intrinsic=type==='call'?Math.max(0,x-K):Math.max(0,K-x);return sign*(intrinsic-P)*100*Q};const current=payoff(S),be=type==='call'?K+P:K-P;const maxLoss=side==='long'?P*100*Q:type==='put'?(K-P)*100*Q:'Unlimited';const maxProfit=side==='short'?(type==='call'?'Unlimited':P*100*Q):(type==='call'?'Unlimited':Math.max(0,K-P)*100*Q);$('metrics').innerHTML='<div class="stat"><b>'+current.toLocaleString('en-US',{style:'currency',currency:'USD'})+'</b><small>At underlying price</small></div><div class="stat"><b>$'+be.toFixed(2)+'</b><small>Break-even</small></div><div class="stat"><b>'+(typeof maxLoss==='number'?'$'+maxLoss.toFixed(2):maxLoss)+'</b><small>Max loss</small></div><div class="stat"><b>'+(typeof maxProfit==='number'?'$'+maxProfit.toFixed(2):maxProfit)+'</b><small>Max profit</small></div>';$('status').textContent='Scenario calculated for '+Q+' contract(s).';const c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);const lo=Math.max(0,K*0.25,S*0.4),hi=Math.max(K*1.8,S*1.7,K+P*4,1),vals=Array.from({length:61},(_,i)=>lo+(hi-lo)*i/60),ys=vals.map(payoff),min=Math.min(0,...ys),max=Math.max(0,...ys),y=v=>h-22-(v-min)/(max-min||1)*(h-44),x=i=>20+i*(w-40)/60;ctx.strokeStyle='#344966';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(20,y(0));ctx.lineTo(w-20,y(0));ctx.stroke();ctx.strokeStyle='#66e5ff';ctx.lineWidth=4;ctx.beginPath();ys.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.stroke();ctx.fillStyle='#9aacc5';ctx.font='16px sans-serif';ctx.fillText('Profit / loss ($)',24,22);ctx.fillText('Underlying at expiration →',w-250,h-8)}$('calc').onclick=calc;calc();</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option Sandbox — payoff calculator by Shimran Alam</title>
+<meta name="description" content="Sketch an options position and see its payoff at expiration: breakeven, max profit, and max loss.">
+<style>
+  :root{--ink:#17202b;--paper:#f6f3ec;--card:#fffdf8;--line:#ddd3bf;--accent:#8a5a12}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--paper);color:var(--ink)}
+  header{padding:2.2rem 1.25rem .5rem;max-width:960px;margin:0 auto}
+  h1{margin:0;font-size:2.3rem;letter-spacing:-.02em}
+  .sub{color:#5a5240;max-width:62ch;line-height:1.5}
+  main{max-width:960px;margin:0 auto;padding:1rem 1.25rem 3rem;display:grid;grid-template-columns:300px 1fr;gap:1.25rem}
+  @media(max-width:760px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.2rem}
+  label{display:block;font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;color:#6b5f45;margin:.9rem 0 .3rem}
+  label:first-child{margin-top:0}
+  input{width:100%;padding:.55rem .6rem;font:inherit;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+  .seg button{padding:.55rem;font:inherit;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  canvas{width:100%;height:auto;display:block}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-top:1rem}
+  @media(max-width:560px){.stats{grid-template-columns:1fr}}
+  .stat{border-top:3px solid var(--accent);padding-top:.5rem}
+  .stat b{display:block;font-size:1.35rem}
+  .stat span{font-size:.8rem;text-transform:uppercase;letter-spacing:.07em;color:#6b5f45}
+  .note{font-size:.9rem;line-height:1.55;color:#4c4433}
+  footer{max-width:960px;margin:0 auto;padding:0 1.25rem 2.5rem;color:#6b5f45;font-size:.9rem;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <h1>Option Sandbox</h1>
+  <p class="sub">Pick a side, set a strike and premium, and see what the position pays at expiration across stock prices. One contract covers 100 shares. Built by Shimran Alam.</p>
+</header>
+<main>
+  <section class="card" aria-label="Position inputs">
+    <label>Direction</label>
+    <div class="seg" id="dirSeg">
+      <button type="button" data-v="long" aria-pressed="true">Long (buy)</button>
+      <button type="button" data-v="short" aria-pressed="false">Short (sell)</button>
+    </div>
+    <label>Type</label>
+    <div class="seg" id="typeSeg">
+      <button type="button" data-v="call" aria-pressed="true">Call</button>
+      <button type="button" data-v="put" aria-pressed="false">Put</button>
+    </div>
+    <label for="strike">Strike price ($)</label>
+    <input id="strike" type="number" min="0" step="0.5" value="100">
+    <label for="premium">Premium per share ($)</label>
+    <input id="premium" type="number" min="0" step="0.05" value="3">
+    <label for="qty">Contracts</label>
+    <input id="qty" type="number" min="1" step="1" value="1">
+    <p class="note" id="plainEnglish"></p>
+  </section>
+  <section class="card" aria-label="Payoff chart">
+    <canvas id="chart" width="880" height="520"></canvas>
+    <div class="stats">
+      <div class="stat"><span>Breakeven at expiry</span><b id="be">—</b></div>
+      <div class="stat"><span>Max profit</span><b id="mp">—</b></div>
+      <div class="stat"><span>Max loss</span><b id="ml">—</b></div>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>For education only — this is a payoff sketch at expiration, not financial advice and not a trading tool. It ignores commissions, assignment risk, volatility, and time decay before expiry. Long options can lose their entire premium, and short positions can lose more than the premium collected.</p>
+  <p>© 2026 Shimran Alam</p>
+</footer>
+<script>
+(function(){
+  "use strict";
+  var state={dir:"long",type:"call"};
+  var $=function(id){return document.getElementById(id)};
+  function seg(id,key){
+    $(id).addEventListener("click",function(e){
+      var b=e.target.closest("button"); if(!b)return;
+      state[key]=b.dataset.v;
+      Array.prototype.forEach.call(this.children,function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
+      draw();
+    });
+  }
+  seg("dirSeg","dir"); seg("typeSeg","type");
+  ["strike","premium","qty"].forEach(function(id){$(id).addEventListener("input",draw)});
+
+  function payoff(spot,K,prem,qty){
+    var intrinsic = state.type==="call" ? Math.max(spot-K,0) : Math.max(K-spot,0);
+    var per = state.dir==="long" ? intrinsic-prem : prem-intrinsic;
+    return per*100*qty;
+  }
+  function money(v){return (v<0?"-$":"$")+Math.abs(v).toLocaleString(undefined,{maximumFractionDigits:0})}
+
+  function draw(){
+    var K=Math.max(0,parseFloat($("strike").value)||0);
+    var prem=Math.max(0,parseFloat($("premium").value)||0);
+    var qty=Math.max(1,Math.floor(parseFloat($("qty").value)||1));
+    var lo=Math.max(0,K*0.55), hi=K*1.45+prem*2+1;
+    if(hi<=lo)hi=lo+10;
+    var pts=[],i,s;
+    for(i=0;i<=160;i++){s=lo+(hi-lo)*i/160;pts.push([s,payoff(s,K,prem,qty)])}
+    var be = state.type==="call" ? K+prem : K-prem;
+    var cap = prem*100*qty;
+    var maxP,maxL;
+    if(state.dir==="long"){
+      maxL=-cap;
+      maxP = state.type==="call" ? Infinity : Math.max((K-prem)*100*qty,0);
+    }else{
+      maxP=cap;
+      maxL = state.type==="call" ? -Infinity : -Math.max((K-prem)*100*qty,0);
+    }
+    $("be").textContent="$"+be.toFixed(2);
+    $("mp").textContent=isFinite(maxP)?money(maxP):"Unlimited";
+    $("ml").textContent=isFinite(maxL)?money(maxL):"Unlimited";
+    $("plainEnglish").textContent =
+      (state.dir==="long"?"You pay ":"You collect ")+money(cap)+" up front for "+qty+
+      " contract"+(qty>1?"s":"")+". The position breaks even if the stock finishes at $"+be.toFixed(2)+
+      " at expiration; finishing "+(state.type==="call"?"higher":"lower")+" helps the long side and hurts the short side.";
+
+    var cv=$("chart"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+    var padL=84,padR=18,padT=24,padB=46;
+    var vals=pts.map(function(p){return p[1]});
+    var yMax=Math.max.apply(null,vals.concat([0])),yMin=Math.min.apply(null,vals.concat([0]));
+    var span=(yMax-yMin)||1; yMax+=span*.12; yMin-=span*.12;
+    var X=function(v){return padL+(v-lo)/(hi-lo)*(W-padL-padR)};
+    var Y=function(v){return padT+(yMax-v)/(yMax-yMin)*(H-padT-padB)};
+    ctx.clearRect(0,0,W,H);
+    ctx.font="15px Georgia,serif";ctx.fillStyle="#6b5f45";
+    ctx.strokeStyle="#b9ab8d";ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(padL,Y(0));ctx.lineTo(W-padR,Y(0));ctx.stroke();
+    ctx.fillText("$0",padL-34,Y(0)+5);
+    ctx.fillText(money(yMax-span*.12),6,padT+6);
+    ctx.fillText(money(yMin+span*.12),6,H-padB+4);
+    for(i=0;i<=4;i++){s=lo+(hi-lo)*i/4;ctx.fillText("$"+s.toFixed(0),X(s)-16,H-padB+26)}
+    ctx.fillText("Stock price at expiration",W/2-86,H-8);
+    if(K>=lo&&K<=hi){
+      ctx.strokeStyle="#c9bfa5";ctx.setLineDash([5,5]);
+      ctx.beginPath();ctx.moveTo(X(K),padT);ctx.lineTo(X(K),H-padB);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle="#8a5a12";ctx.fillText("strike $"+K.toFixed(0),X(K)+6,padT+14);
+    }
+    ctx.lineWidth=3.5;ctx.lineJoin="round";
+    for(i=1;i<pts.length;i++){
+      ctx.strokeStyle=((pts[i-1][1]+pts[i][1])/2>=0)?"#177245":"#b3372c";
+      ctx.beginPath();ctx.moveTo(X(pts[i-1][0]),Y(pts[i-1][1]));ctx.lineTo(X(pts[i][0]),Y(pts[i][1]));ctx.stroke();
+    }
+    if(be>=lo&&be<=hi){
+      ctx.fillStyle="#17202b";ctx.beginPath();ctx.arc(X(be),Y(0),5,0,Math.PI*2);ctx.fill();
+      ctx.fillText("breakeven",X(be)-34,Y(0)-12);
+    }
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
