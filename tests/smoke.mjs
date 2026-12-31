@@ -8,7 +8,7 @@ try {
   assert.equal(await page.title(), "Option Sandbox — payoff calculator by Shimran Alam");
   assert.equal(await page.locator("#be").innerText(), "$103.00");
   assert.equal(await page.locator("#mp").innerText(), "Unlimited");
-  assert.equal(await page.locator("#ml").innerText(), "$300");
+  assert.equal(await page.locator("#ml").innerText(), "-$300");
 
   await page.locator('#dirSeg button[data-v="short"]').click();
   await page.locator('#typeSeg button[data-v="put"]').click();
